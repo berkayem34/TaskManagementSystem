@@ -1,0 +1,13 @@
+﻿@model YourMvcProject.Models.AppTask
+@{
+    ViewData["Title"] = "Delete Task";
+}
+<h2>Delete Task</h2>
+<div class="alert alert-warning">
+    Are you sure you want to delete <strong>@Model.Title</strong>?
+</div>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button class="btn btn-danger" type="submit">Delete</button>
+    <a class="btn btn-secondary" asp-action="Index">Cancel</a>
+</form>

@@ -1,0 +1,174 @@
+﻿@{
+    ViewData["Title"] = "Task Management System";
+    var isAuth = User?.Identity?.IsAuthenticated ?? false;
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="position-relative overflow-hidden rounded-4 p-5 p-md-6 mb-4 hero-gradient text-white">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-5 fw-bold mb-2 text-dark">
+                <i class="bi bi-check2-square me-2"></i>
+                @if (isAuth)
+                {
+                    <text>Hoş geldin, @User.Identity!.Name 👋</text>
+                }
+                else
+                {
+                    <text>Task Management System</text>
+                }
+            </h1>
+            <p class="lead mb-4 text-dark">
+                Görevlerini planla, ilerlemeni takip et ve hedeflerine daha hızlı ulaş.
+                Basit. Hızlı. Şık.
+            </p>
+        </div>
+
+        <div class="col-lg-4 mt-4 mt-lg-0">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-calendar-week display-6 me-3 text-primary"></i>
+                        <div>
+                            <div class="fw-semibold">Bugün</div>
+                            <div class="text-muted">@DateTime.Now.ToString("dd MMMM yyyy, dddd")</div>
+                        </div>
+                    </div>
+                    <div class="small text-muted">
+                        Hedef: Önce önemli işleri bitir. Sonra geri kalan her şey kolay!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@if (isAuth && !isAdmin)
+{
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-rocket-takeoff fs-3 text-primary me-2"></i>
+                        <h5 class="mb-0">Hızlı Aksiyon</h5>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a class="btn btn-primary" asp-controller="Tasks" asp-action="Create">
+                            <i class="bi bi-plus-circle me-2"></i> Yeni Görev Oluştur
+                        </a>
+                        <a class="btn btn-outline-primary" asp-controller="Tasks" asp-action="Index">
+                            <i class="bi bi-list-check me-2"></i> Tüm Görevleri Gör
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card h-100 shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-pie-chart fs-3 text-primary me-2"></i>
+                            <h5 class="mb-0">Kategoriye Göre Görevler</h5>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Tasks" asp-action="Index">
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    <canvas id="chartTasks" height="120"></canvas>
+                    <div class="small text-muted mt-2">Tamamlanan vs. bekleyen görevler, kategori bazında.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else if (isAuth && isAdmin)
+{
+    
+    <div class="alert alert-info">
+        <i class="bi bi-shield-lock me-1"></i>
+        Yönetici olarak giriş yaptın. İşlemler için üst menüden <b>Tüm Görevler</b> veya <b>Görev Ata</b> sayfalarını kullan.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-shield-lock fs-3 text-primary me-2"></i>
+                        <h5 class="mb-0">Neden Giriş Yapmalısın?</h5>
+                    </div>
+                    <ul class="mb-0">
+                        <li>Kişisel görevlerini güvenle yönet</li>
+                        <li>İlerlemeni grafiklerle takip et</li>
+                        <li>Hızlıca yeni görev oluştur</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card h-100 shadow-sm border-0 rounded-4">
+                <div class="card-body">
+                    <h5 class="mb-3">
+                        <i class="bi bi-stars text-primary me-2"></i> Başlamak Çok Kolay
+                    </h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary" asp-controller="Auth" asp-action="Register">
+                            <i class="bi bi-person-plus me-2"></i> Kayıt Ol
+                        </a>
+                        <a class="btn btn-outline-primary" asp-controller="Auth" asp-action="Login">
+                            <i class="bi bi-box-arrow-in-right me-2"></i> Giriş Yap
+                        </a>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        Kayıttan sonra “Görevlerim” sayfasından kendi görev listeni oluşturmaya başlayabilirsin.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    
+    @if (isAuth && !isAdmin)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            (function () {
+                fetch('@Url.Action("Stats", "Tasks")')
+                    .then(r => r.json())
+                    .then(data => {
+                        const labels = data.map(d => d.category);
+                        const done = data.map(d => d.done);
+                        const notDone = data.map(d => d.notDone);
+
+                        const ctx = document.getElementById('chartTasks');
+                        if (!ctx) return;
+
+                        new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels,
+                                datasets: [
+                                    { label: 'Done', data: done },
+                                    { label: 'Not Done', data: notDone }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: { legend: { position: 'top' } },
+                                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                            }
+                        });
+                    })
+                    .catch(() => { });
+            })();
+        </script>
+    }
+}

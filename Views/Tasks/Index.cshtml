@@ -1,0 +1,145 @@
+﻿@model IEnumerable<YourMvcProject.Models.AppTask>
+@using YourMvcProject.Models
+@using TaskStatus = YourMvcProject.Models.TaskStatus
+@{
+    ViewData["Title"] = "My Tasks";
+    var soon = (DateOnly)ViewBag.SoonDate; // today + 2
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="mb-0"><i class="bi bi-list-check me-2"></i>Görevlerim</h2>
+    <div class="btn-group">
+        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-house me-1"></i> Ana Sayfa
+        </a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col">
+        <input class="form-control" name="category" placeholder="Kategori" />
+    </div>
+    <div class="col">
+        <select class="form-select" name="status">
+            <option value="">Durum (Hepsi)</option>
+            <option value="0">Todo</option>
+            <option value="1">In Progress</option>
+            <option value="2">Done</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-primary"><i class="bi bi-funnel me-1"></i> Filtrele</button>
+    </div>
+</form>
+
+<table class="table align-middle table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>Başlık</th>
+            <th>Kategori</th>
+            <th>Durum</th>
+            <th>Termin</th>
+            <th style="width:260px;">Dosya</th>
+            <th class="text-end">İşlemler</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var t in Model)
+        {
+            var due = (t.DueDate?.ToString("yyyy-MM-dd") ?? "")
+            + (t.DueTime.HasValue ? " " + t.DueTime.Value.ToString("HH\\:mm") : "");
+
+            // ✅ overdue: tarihi geçmiş ve done değil
+            var isOverdue = t.DueDate.HasValue && t.DueDate.Value < today && t.Status != TaskStatus.Done;
+
+            // ✅ 2 günden az kaldı (today+2 dahil) ve done değil
+            var isSoon = t.DueDate.HasValue && t.DueDate.Value <= soon && t.Status != TaskStatus.Done;
+
+            // ✅ satır rengi öncelik:
+            // 1) overdue kırmızı
+            // 2) inprogress + soon sarı
+            // 3) done yeşil
+            // 4) inprogress mavi
+            // 5) todo beyaz
+            var row = "";
+            if (isOverdue)
+                row = "table-danger";
+            else if (t.Status == TaskStatus.InProgress && isSoon)
+                row = "table-warning";
+            else if (t.Status == TaskStatus.Done)
+                row = "table-success";
+            else if (t.Status == TaskStatus.InProgress)
+                row = "table-info";
+            else
+                row = ""; // Todo: beyaz
+
+            // ✅ badge rengi
+            var badgeClass = "";
+            if (t.Status == TaskStatus.Done)
+                badgeClass = "bg-success";
+            else if (t.Status == TaskStatus.InProgress && isSoon)
+                badgeClass = "bg-warning text-dark";
+            else if (t.Status == TaskStatus.InProgress)
+                badgeClass = "bg-info text-dark";
+            else
+                badgeClass = "bg-light text-dark border";
+
+            <tr class="@row">
+                <td class="fw-medium">@t.Title</td>
+                <td><span class="badge text-bg-light border">@t.Category</span></td>
+                <td><span class="badge @badgeClass">@t.Status</span></td>
+                <td>@due</td>
+
+                @* ✅ Dosya sütunu: sadece Görüntüle / İndir *@
+                <td>
+                    @if (t.Attachments != null && t.Attachments.Count > 0)
+                    {
+                        var last = t.Attachments.OrderByDescending(x => x.UploadDate).First();
+
+                        <div class="d-flex flex-column gap-1">
+                            <div class="small text-muted text-truncate" style="max-width:240px;">
+                                <i class="bi bi-paperclip me-1"></i>@last.OriginalFileName
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   asp-controller="Tasks"
+                                   asp-action="PreviewAttachment"
+                                   asp-route-id="@last.Id"
+                                   target="_blank">
+                                    <i class="bi bi-eye me-1"></i>Görüntüle
+                                </a>
+
+                                <a class="btn btn-sm btn-outline-primary"
+                                   asp-controller="Tasks"
+                                   asp-action="DownloadAttachment"
+                                   asp-route-id="@last.Id">
+                                    <i class="bi bi-download me-1"></i>İndir
+                                </a>
+                            </div>
+
+                            @if (t.Attachments.Count > 1)
+                            {
+                                <div class="small text-muted">+@(t.Attachments.Count - 1) dosya daha</div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="text-muted small">—</span>
+                    }
+                </td>
+
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@t.Id">
+                        <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <a class="btn btn-sm btn-outline-danger ms-1" asp-action="Delete" asp-route-id="@t.Id">
+                        <i class="bi bi-trash3"></i>
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Register";
+}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="mb-3"><i class="bi bi-person-plus me-2"></i>Kayıt Ol</h3>
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Ad Soyad</label>
+                        <input name="name" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input name="email" type="email" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Şifre</label>
+                        <input name="password" type="password" class="form-control" />
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Hesap Oluştur</button>
+                    <div class="text-center mt-3">
+                        <a asp-action="Login">Zaten hesabın var mı? Giriş yap</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

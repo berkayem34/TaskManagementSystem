@@ -1,0 +1,91 @@
+﻿@model List<YourMvcProject.Models.AppTask>
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Admin Panel";
+    var users = ViewBag.Users as List<SelectListItem>;
+    var userMap = ViewBag.UserMap as Dictionary<int, string>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Admin Panel</h2>
+    <span class="badge text-bg-dark">Tüm görevler</span>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th style="width:70px;">Id</th>
+                <th>Başlık</th>
+                <th style="width:140px;">Kategori</th>
+                <th style="width:140px;">Durum</th>
+                <th style="width:180px;">Sahibi</th>
+                <th style="width:380px;">Görevi Ata</th>
+                <th style="width:140px;">Sil</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model)
+            {
+                var ownerName = (userMap != null && userMap.ContainsKey(t.OwnerId)) ? userMap[t.OwnerId] : ("UserId: " + t.OwnerId);
+
+                <tr>
+                    <td>@t.Id</td>
+                    <td>
+                        <div class="fw-semibold">@t.Title</div>
+                        @if (!string.IsNullOrWhiteSpace(t.Description))
+                        {
+                            <div class="text-muted small">@t.Description</div>
+                        }
+                    </td>
+                    <td>@t.Category</td>
+                    <td>@t.Status</td>
+                    <td>@ownerName</td>
+
+                    <td>
+                        <form asp-action="Assign" method="post" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="taskId" value="@t.Id" />
+
+                            <select name="userId" class="form-select">
+                                @foreach (var u in users ?? new List<SelectListItem>())
+                                {
+                                    // default seçili: mevcut owner
+                                    if (u.Value == t.OwnerId.ToString())
+                                    {
+                                        <option value="@u.Value" selected>@u.Text</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@u.Value">@u.Text</option>
+                                    }
+                                }
+                            </select>
+
+                            <button class="btn btn-primary">
+                                <i class="bi bi-person-check me-1"></i>Ata
+                            </button>
+                        </form>
+                    </td>
+
+                    <td>
+                        <form asp-action="Delete" method="post" onsubmit="return confirm('Bu görevi silmek istediğine emin misin?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="taskId" value="@t.Id" />
+                            <button class="btn btn-danger">
+                                <i class="bi bi-trash me-1"></i>Sil
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
